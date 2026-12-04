@@ -1,0 +1,8 @@
+{
+  "name": "coordinator",
+  "description": "Run a Claude Code session as a project coordinator: builders commit, fresh QA gates test and open PRs, merges wait for your approval, and a guard hook keeps the coordinator out of the code.",
+  "version": "1.0.0",
+  "author": { "name": "adexdsamson" },
+  "repository": "https://github.com/adexdsamson/coordinator-skill",
+  "keywords": ["coordinator", "orchestration", "multi-session", "qa", "pull-requests"]
+}

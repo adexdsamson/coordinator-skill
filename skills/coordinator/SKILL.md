@@ -9,7 +9,7 @@ hooks:
       hooks:
         - type: command
           shell: bash
-          command: 'node "${CLAUDE_SKILL_DIR:-$HOME/.claude/skills/coordinator}/scripts/guard.js"'
+          command: 'for d in "$CLAUDE_PLUGIN_ROOT/skills/coordinator" "$CLAUDE_SKILL_DIR" "$HOME/.claude/skills/coordinator"; do [ -f "$d/scripts/guard.js" ] && exec node "$d/scripts/guard.js"; done; echo "Coordinator guard: scripts/guard.js not found, so the call is blocked. Reinstall the coordinator plugin." >&2; exit 2'
 ---
 
 # Coordinator

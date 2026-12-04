@@ -1,0 +1,14 @@
+{
+  "name": "coordinator-skill",
+  "description": "The coordinator plugin: run a Claude Code session as a project coordinator.",
+  "owner": {
+    "name": "adexdsamson"
+  },
+  "plugins": [
+    {
+      "name": "coordinator",
+      "source": "./",
+      "description": "Run a Claude Code session as a project coordinator with builders, fresh QA gates and a guard hook."
+    }
+  ]
+}
