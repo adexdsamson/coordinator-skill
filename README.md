@@ -18,8 +18,9 @@ Task state lives in `.coordinator/ledger.md`: `queued → building → in-qa →
 | `skills/coordinator/references/briefs.md` | Checklists for builder and QA-gate briefs |
 | `skills/coordinator/references/qa-stack.md` | Isolated-stack and teardown rules for QA gates |
 | `skills/coordinator/references/ledger-and-profile.md` | Ledger format and the per-project profile template |
-| `skills/coordinator/scripts/guard.js` | PreToolUse hook. It blocks the coordinator from editing files outside `.coordinator/` and from git writes |
-| `skills/coordinator/scripts/check-pr.js` | Checks a PR's state, base, head SHA, mergeability, reviews and CI before a merge |
+| `skills/coordinator/scripts/guard.js` | PreToolUse hook. File tools may write only in `.coordinator/`; shell commands must be on a read-only allowlist |
+| `skills/coordinator/scripts/check-pr.js` | Checks a PR's state, draft flag, base, head SHA, mergeability, merge state (branch protection), reviews and CI before a merge |
+| `test/` | Tests for both scripts: `node --test test/*.test.js` |
 | `docs/COORDINATOR_PROMPT.md` | The same rules as one standalone prompt, for tools without skills |
 | `.claude-plugin/` | The plugin manifest and the marketplace that lists it |
 
@@ -64,3 +65,16 @@ Node.js (for the hook and `check-pr.js`) and the GitHub CLI (`gh`), signed in.
 ## The guard hook
 
 The hook is declared in `SKILL.md`'s frontmatter, so it applies only to the session that ran `/coordinator`, until `/clear` or `/resume`. Other sessions are unaffected. On Windows it runs in Git Bash. The hook looks for `guard.js` in the plugin folder, then the skill folder, then `~/.claude/skills/coordinator`. If it finds none, it blocks the call instead of letting it through.
+
+What it allows:
+
+- **File tools** (Edit, Write, MultiEdit, NotebookEdit): paths inside a `.coordinator/` folder, and `.git/info/exclude`. Paths are resolved first, so `.coordinator/../src/x` is blocked.
+- **Shell** (Bash, PowerShell): every command in the line, including after `;`, `&&`, `|` and inside `$( )` or backticks, must be on the allowlist:
+  - git reads (`status`, `log`, `diff`, `show`, `fetch`, `branch` and `tag` listing, `remote -v`, `config --get`), plus `worktree list|remove|prune`. Global options such as `git -C <path>` are understood.
+  - `gh` reads, `gh api` GET calls and `gh pr merge`, but not `--admin`, `--auto` or `--delete-branch`.
+  - `node` running `check-pr.js` only.
+  - read-only file and text commands (`ls`, `cat`, `grep`, `find` without `-exec` or `-delete`, `Get-Content`, `Select-Object` and the like), `mkdir` inside `.coordinator/`, and `unlink` or a non-recursive `rmdir` for worktree cleanup.
+  - read-only container commands (`docker ps`, `compose ls` and the like).
+- **Redirects** (`>`, `>>`) may write only into `.coordinator/`, `.git/info/exclude` or a null device.
+
+Everything else is blocked, including `bash -c`, `eval`, `xargs`, heredocs, PowerShell's `&` call operator and .NET method calls. That makes a false block possible. The coordinator relays it like any other refusal.
